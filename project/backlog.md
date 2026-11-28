@@ -536,6 +536,26 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 	- Acceptance signoff: Self-closed: its tests pass.
 	- Closed: 20261028-145157
 
+- `--version` dates some release tags, such as `v1.0.0-RC1`
+	- ID: 2026112814415233
+	- Type: Bug
+	- Status: Done
+	- Severity: Low
+	- Opened: 20261128-144152
+	- Opened by: JC
+	- Steps to reproduce:
+		- Build with `-X main.version=1.0.0-RC1` and a build stamp, then run `flisty --version`.
+	- Incorrect behavior: The line ends with the commit's date, as a dev build's does. A 4-part version such as `2.1.0.1` gets a date too, and so do `1.0.0-rc.1.2` and `1.0.0-alpha-1`.
+	- Expected behavior: No date. The old check called all of these releases, and the only change planned with the kit was for `-preview1` style tags.
+	- Reproduced: Yes, on 20261128, with the old check and the kit's `IsRelease` run on the same versions.
+	- Possible cause: The kit's `IsRelease` takes only X.Y.Z, or X.Y.Z with a lowercase alpha, beta, or rc and an optional number. The old check took any suffix.
+	- Note: No flisty tag uses any of these forms yet. The kit file can't be edited in this repo, so either the shared copy changes first, or these go on its list of known differences.
+	- Origin: The uncommitted toolkit change on branch `toolkit-std`. Confirmed (reproduced).
+	- Actual fix: The shared kit's release check now takes the same versions the old one did.
+	- Test case: The kit's `TestIsRelease` and `TestIsReleaseIsFlistys`. All 13 `--version` lines match the old binary.
+	- Acceptance signoff: Self-closed: mechanical.
+	- Closed: 20261128-150339
+
 - Add shclwrap as a dependency that builds from a fresh clone
 	- ID: 2026102814515707
 	- Type: Task
