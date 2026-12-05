@@ -556,6 +556,54 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 	- Acceptance signoff: Self-closed: mechanical.
 	- Closed: 20261128-150339
 
+- `TestBuildNumber` [dbsj1] passes when the kit's `Epoch` takes a stamp from before 2000
+	- ID: 2026120420152098
+	- Type: Task
+	- Status: Done
+	- Priority: Low
+	- Opened: 20261204-201521
+	- Opened by: JC
+	- Related IDs: 2026120420152124
+	- Requirements:
+		- In dbsj1's loop, check that the second result of `Epoch` is true only where `want` isn't empty. The 9 cases stay as they are.
+	- Note: dbsj1 discards that result, so the 5 cases that want an empty result pass on the pre-2000 check in `BuildNumber`. A copy of the shared kit whose `Epoch` took `0` and `-1` passed every test in `cmd/flisty`. With that copy, a dev build's version line for those stamps was `v2.1.0-dirty (1969-12-31)`, which is a date without any build number. The test also sets `buildEpoch` and then reads it back itself, so it doesn't run any flisty code now.
+	- Origin: The 3 version tests that were removed in 79f3b96 are restored in the uncommitted change on branch `tests-back`. It wasn't found in any earlier review. Confirmed (reproduced).
+	- Test case: dbsj1. An `Epoch` that takes `0` and `-1` now fails it.
+	- Acceptance signoff: Self-closed: its tests pass.
+	- Closed: 20261204-201851
+
+- `TestCrockfordAlphabetOmitsAmbiguousLetters` [dbsj0] doesn't check the alphabet's first letter
+	- ID: 2026120420152111
+	- Type: Task
+	- Status: Done
+	- Priority: Low
+	- Opened: 20261204-201521
+	- Opened by: JC
+	- Requirements:
+		- Build the alphabet from the last character of the build numbers for minutes 32 to 63, so each letter comes from the kit's alphabet. The length check and the `ilou` check stay as they are.
+		- Reword the comment above it. It says "spell it out" about a string that's built from build numbers.
+	- Note: dbsj0 builds the alphabet from the build numbers for minutes 0 to 31. The kit's `BuildNumber` returns a literal `0` for minute 0 instead of reading its alphabet. A copy of the shared kit with `o` as its first letter passed dbsj0, and only dbshz failed.
+	- Origin: The uncommitted change on branch `tests-back`. It wasn't found in any earlier review. Confirmed (reproduced).
+	- Test case: dbsj0. An alphabet with `o` first now fails it.
+	- Acceptance signoff: Self-closed: its tests pass.
+	- Closed: 20261204-201851
+
+- Failure messages in dbshz and dbsj1 name functions that were removed
+	- ID: 2026120420152124
+	- Type: Task
+	- Status: Done
+	- Priority: Low
+	- Opened: 20261204-201521
+	- Opened by: JC
+	- Related IDs: 2026120420152098
+	- Requirements:
+		- Name the kit call in each message, such as `BuildNumber(minute %d)` in dbshz and `BuildNumber(Epoch(%q))` in dbsj1.
+	- Note: dbshz reports `crockfordBase32(%d)` and dbsj1 reports `buildNumber()`, but flisty doesn't have either function now. Both tests call the shared kit's `BuildNumber`, so a failure points a reader at code that isn't there.
+	- Origin: The uncommitted change on branch `tests-back`. The old names were left in the messages on purpose, since only the calls were meant to change. Confirmed (reproduced). A failing run printed `crockfordBase32(32) = "1o"`.
+	- Test case: n/a, message text only.
+	- Acceptance signoff: Self-closed: mechanical.
+	- Closed: 20261204-201851
+
 - Add shclwrap as a dependency that builds from a fresh clone
 	- ID: 2026102814515707
 	- Type: Task
