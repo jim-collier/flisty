@@ -60,6 +60,9 @@ func TestCrockfordAlphabetOmitsAmbiguousLetters(t *testing.T) { // [dbsj0]
 			t.Errorf("alphabet contains %q, which Crockford leaves out", c)
 		}
 	}
+	if want := "0123456789abcdefghjkmnpqrstvwxyz"; crockford32 != want {
+		t.Errorf("alphabet is %q, want %q", crockford32, want)
+	}
 }
 
 func TestBuildNumber(t *testing.T) { // [dbsj1]
