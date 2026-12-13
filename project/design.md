@@ -69,7 +69,7 @@ flisty answers only that question, and prints a list that other tools can read. 
 
 - Filter options, against each file's path. [Rule pipeline](#rule-pipeline) has how they combine:
 	- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` wildcard patterns, and `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` regexes.
-	- `--name`, `--iname`, `--wholename`, and `--iwholename` globs, as in `find`.
+	- `--name` and `--iname` globs on the file name, as in `find`.
 	- `--widen` and `--not` in front of a filter, and `--and` and `--or` between groups of them.
 	- `[` and `]` around filters, or `--begin-gr[ou]p` and `--end-gr[ou]p`.
 	- `--explain`, which prints the filters with their grouping.
@@ -137,7 +137,7 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 - A filter option narrows the list it's given. The options are read left to right, and each one works on what the one before it left:
 	- `--inc[lude][-g[lob]][=]PATTERN` keeps the paths that match a wildcard pattern, and `--exc[lude][-g[lob]][=]PATTERN` drops them.
 	- `--inc[lude]-r[egex][=]PATTERN` and `--exc[lude]-r[egex][=]PATTERN` do the same with a regular expression.
-	- `--name` and `--iname` keep the paths whose file name matches a glob, and `--wholename` and `--iwholename` match the whole path, as in `find`.
+	- `--name` and `--iname` keep the paths whose file name matches a glob, as in `find`.
 
 - A pattern is matched against the whole path, as it prints. A wildcard pattern has to match all of it, and its `*` matches a `/` too. A regular expression can match any part of it.
 
@@ -199,6 +199,8 @@ no-links
 
 - The value is the rest of the line after the colon, with the spaces around it trimmed. Nothing in it is quoted or escaped, so a regex is written as it is.
 
+- The rules in a file are one group, read top to bottom, and nesting is the only grouping. `widen`, `not`, `and`, `or`, and the brackets are for the command line only, and are an error in a file.
+
 - A line whose first character after the indent is `#` is a comment. There are no comments at the end of a line, since `#` can be part of a regex.
 
 - Blank lines and comment lines don't count for indent.
@@ -241,6 +243,10 @@ include: a
 
 - Using both `--and` and `--or` without brackets is an error, rather than `and` going first. Not everyone remembers which one goes first.
 
+- `--wholename` and `--iwholename` were dropped. `--inc` with a wildcard matches the whole path, which is what they did.
+
+- A rule file groups by nesting only, and the operators are for the command line. A nested include under an exclude already puts paths back, so a file doesn't need a second way to say it.
+
 - Rules come from one place only. Mixing options and a rule file would need a rule for which goes first, and either answer surprises someone.
 
 - The rule file has its own small format rather than shcl, YAML, or TOML. A rule list is order that matters, with repeats. shcl merges 2 siblings with the same name and value, and hands back each kind of field on its own, so the order had to be rebuilt by line number. Regexes also had to go in backticks. A line format with indent for nesting has none of those problems, and is easy to parse.
@@ -257,9 +263,7 @@ include: a
 
 - Should Windows paths print with forward slashes? Version 2's notes want them in rules.
 
-- How a rule file writes `--widen`, `--not`, `--and`, `--or`, and the brackets isn't worked out. Nesting under an exclude already does what `--widen` does for one rule.
-
-- `--inc` with a wildcard does what `--wholename` does. Whether `--wholename` and `--iwholename` stay isn't settled, or whether `--inc` gets a form that ignores case.
+- Without `--iwholename`, a wildcard on the whole path can't ignore case. A regex can. Whether `--inc` needs a form for it isn't settled.
 
 ## References
 

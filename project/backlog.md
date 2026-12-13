@@ -74,7 +74,7 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- Long options can be shortened to 3 or more letters when that's unambiguous. `--inc` and `--exc` always work.
 	- Progress log:
 		- The filter engine and its tests came over from link-doctor.
-	- Note: 2026121311212318 replaces `--include`, `--exclude`, and `--re-include` here with the rules now in design.md.
+	- Note: 2026121311212318 replaces `--include`, `--exclude`, and `--re-include` here with the rules now in design.md, and drops `--wholename` and `--iwholename`.
 
 - Change the filter options to the rules in design.md's `Rule pipeline`
 	- ID: 2026121311212318
@@ -91,6 +91,8 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- `--and` and `--or` between groups. Using both without brackets is an error.
 		- `[` and `]` around filters, and `--begin-gr[ou]p` and `--end-gr[ou]p` for any shell.
 		- `--explain` prints the filters with a bracket pair around every group.
+		- `--wholename` and `--iwholename` are dropped, since `--inc` with a wildcard matches the whole path. `--name` and `--iname` stay.
+		- A rule file takes the include, exclude, and name rules, with nesting as its only grouping. `widen`, `not`, `and`, `or`, and the brackets are for the command line, and are an error in a file.
 		- Tests cover every spelling of each option. A generator that knows the filter grammar feeds the parser random lines.
 	- Note: Only design.md has the rules so far. The engine from link-doctor still has include, exclude, and re-include.
 
@@ -109,6 +111,7 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- The file can also set `no-folders`, `no-links`, and `include-output-file`. One set in both places is an error.
 		- Every error names the line. A fuzz target covers the parser.
 	- Note: design.md has the format and the nesting rules.
+	- Note: The operators and brackets from 2026121311212318 aren't rule names. They're for the command line only.
 
 - Add `--output-file[=]FILE`
 	- ID: 2026102814515706
