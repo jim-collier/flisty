@@ -92,6 +92,8 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- `[` and `]` around filters, and `--begin-gr[ou]p` and `--end-gr[ou]p` for any shell.
 		- `--explain` prints the filters with a bracket pair around every group.
 		- `--wholename` and `--iwholename` are dropped, since `--inc` with a wildcard matches the whole path. `--name` and `--iname` stay.
+		- `-i` or `--ignore-case` makes the patterns after it ignore case, until `--no-ignore-case`.
+		- In a wildcard pattern, `/` and `\` both match a path separator, so `*/folder-name/*` and `*\folder-name\*` both work. A `\` no longer escapes there.
 		- A rule file takes the include, exclude, and name rules, with nesting as its only grouping. `widen`, `not`, `and`, `or`, and the brackets are for the command line, and are an error in a file.
 		- Tests cover every spelling of each option. A generator that knows the filter grammar feeds the parser random lines.
 	- Note: Only design.md has the rules so far. The engine from link-doctor still has include, exclude, and re-include.
