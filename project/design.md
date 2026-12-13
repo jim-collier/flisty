@@ -47,7 +47,7 @@ flisty walks one or more folders and prints the paths that pass a set of include
 
 A backup, sync, or archive job usually starts with "which files?" The answer is a list of rules, like skip the trash folders, keep the photos, skip the cache but keep this one folder in it. `find` can do it, but its syntax gets hard to read past a few rules. Each backup tool also has its own rule format, and they don't agree.
 
-flisty answers only that question, and prints a list that other tools can read. It takes the filter options from link-doctor, a sister project, and adds a rule file with nesting. Version 2 adds the rule language sketched in x9incexc's notes, from an older project called Rsyncy.
+flisty answers only that question, and prints a list that other tools can read. Its filter options started from link-doctor's, a sister project. It adds grouping, and a rule file with nesting. Version 2 adds the rule language sketched in x9incexc's notes, from an older project called Rsyncy.
 
 ## Goals and non-goals
 
@@ -67,9 +67,12 @@ flisty answers only that question, and prints a list that other tools can read. 
 
 - Positional folders to walk, defaulting to the current folder.
 
-- The same filter options as link-doctor, against each file's path:
-	- `--include`, `--exclude`, and `--re-include` regexes.
+- Filter options, against each file's path. [Rule pipeline](#rule-pipeline) has how they combine:
+	- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` wildcard patterns, and `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` regexes.
 	- `--name`, `--iname`, `--wholename`, and `--iwholename` globs, as in `find`.
+	- `--widen` and `--not` in front of a filter, and `--and` and `--or` between groups of them.
+	- `[` and `]` around filters, or `--begin-gr[ou]p` and `--end-gr[ou]p`.
+	- `--explain`, which prints the filters with their grouping.
 	- `--max-depth`, `--no-cross-device`, and `--follow-links`.
 
 - `--input-config[=]FILE` reads nested include and exclude rules from a rule file.
@@ -131,15 +134,45 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 
 ## Rule pipeline
 
-Each rule does one fixed thing to a path's keep state, whatever its position:
+- A filter option narrows the list it's given. The options are read left to right, and each one works on what the one before it left:
+	- `--inc[lude][-g[lob]][=]PATTERN` keeps the paths that match a wildcard pattern, and `--exc[lude][-g[lob]][=]PATTERN` drops them.
+	- `--inc[lude]-r[egex][=]PATTERN` and `--exc[lude]-r[egex][=]PATTERN` do the same with a regular expression.
+	- `--name` and `--iname` keep the paths whose file name matches a glob, and `--wholename` and `--iwholename` match the whole path, as in `find`.
 
-- An include narrows. The path stays only if it was kept and also matches.
+- A pattern is matched against the whole path, as it prints. A wildcard pattern has to match all of it, and its `*` matches a `/` too. A regular expression can match any part of it.
 
-- An exclude subtracts. A path that matches is dropped.
+- A run of filter options without an `--and` or `--or` between them is a group. Each group starts from every path the walk finds.
 
-- A re-include widens. A path that matches comes back, even after an exclude dropped it.
+- `--and` and `--or` go between 2 groups. `--and` keeps the paths that both picked, and `--or` keeps the ones that either picked.
 
-So the rules read left to right, one at a time. This is link-doctor's model, and its `filter` package is used as-is.
+- `[` and `]` go around filters, and work the way parentheses do in math:
+	- Each one is its own argument, with a space on both sides.
+	- What's inside starts from every path the walk finds, and then counts as one filter option. `--inc A [ --inc B --or --inc C ]` keeps the paths that match `A`, and also match `B` or `C`.
+	- They can be nested.
+	- `--begin-gr[ou]p` and `--end-gr[ou]p` mean the same as `[` and `]`, and work in any shell. `[` and `]` are for the shells that pass them on as typed. Nushell and xonsh don't.
+
+- `--not` goes before a filter option or a `[`, and negates only that.
+
+- Using both `--and` and `--or` is an error, unless brackets say which goes first. `A --or B --and C` has to be written as `[ A --or B ] --and C` or as `A --or [ B --and C ]`.
+
+- 2 `--inc` options next to each other both have to match.
+
+- `--widen` goes before a filter option or a `[`, and makes it widen the list instead. It puts back every path that the filter matches, whichever option in the group dropped it. The options after it still narrow what it put back:
+	- `--exc '*.bak' --widen --inc '*/my-backups/*'` drops the `.bak` files, then puts back the ones under a `my-backups` folder.
+	- `--exc '*/.cache/*' --widen [ --inc '*/.cache/*' --name '*.db' ]` drops what's under a `.cache` folder, then puts back the `.db` files there.
+	- `--widen` and `--or` differ only in what the options after them work on. `--inc '*.jpg' --widen --inc '*.png' --exc '*/thumbs/*'` keeps the `.jpg` and the `.png` files that aren't under a `thumbs` folder. With `--or` there, `--exc` is in the second group, so it keeps every `.jpg` file, plus the `.png` files that aren't under `thumbs`.
+	- A `--widen` goes before a `--not`. One that's first in its group is an error, since nothing has been dropped yet.
+
+- `--explain` prints the filters with a bracket pair around every group, and doesn't do anything else:
+
+	~~~text
+	flisty --inc '*.jpg' --exc '*/thumbs/*' --or --inc-regex '\.(png|gif)$' --explain
+
+	[ --inc '*.jpg' --exc '*/thumbs/*' ]
+	--or [ --inc-regex '\.(png|gif)$' ]
+	~~~
+
+- Each path is checked against the rules as the walk finds it, so none of this holds a list in memory.
 
 ### Nested rules
 
@@ -156,10 +189,10 @@ Paths the parent didn't match never see the nested rules.
 A rule file has one rule per line. The name is the long option name, then a colon, then the value. Nesting is by indent:
 
 ~~~text
-include: /home/[^/]+/
-	exclude: /\.cache/
-		include: /\.cache/keep-me/
-exclude: \.tmp$
+include-regex: /home/[^/]+/
+	exclude-regex: /\.cache/
+		include-regex: /\.cache/keep-me/
+exclude-regex: \.tmp$
 iname: *.jpg
 no-links
 ~~~
@@ -202,6 +235,12 @@ include: a
 
 - A hand-written option parser was chosen over go-arg, go-flags, cobra, and docopt. link-doctor's parser already handles prefix abbreviations and repeated options in order, which the libraries don't do well.
 
+- `--widen` in front of a filter replaced link-doctor's `--re-include`. It works on any filter option or bracket, where `--re-include` took only a regex.
+
+- `[` and `]` group the filters, rather than parentheses. A `(` has to be escaped or quoted in almost every shell. A lone `[` gets through bash, zsh, fish, sh, csh, tcsh, cmd, and PowerShell as typed. `{` doesn't, in zsh, fish, or PowerShell. Nushell and xonsh read `[` as the start of a list, so `--begin-group` and `--end-group` are there for any shell.
+
+- Using both `--and` and `--or` without brackets is an error, rather than `and` going first. Not everyone remembers which one goes first.
+
 - Rules come from one place only. Mixing options and a rule file would need a rule for which goes first, and either answer surprises someone.
 
 - The rule file has its own small format rather than shcl, YAML, or TOML. A rule list is order that matters, with repeats. shcl merges 2 siblings with the same name and value, and hands back each kind of field on its own, so the order had to be rebuilt by line number. Regexes also had to go in backticks. A line format with indent for nesting has none of those problems, and is easy to parse.
@@ -217,6 +256,10 @@ include: a
 ## Need to work out ambiguities
 
 - Should Windows paths print with forward slashes? Version 2's notes want them in rules.
+
+- How a rule file writes `--widen`, `--not`, `--and`, `--or`, and the brackets isn't worked out. Nesting under an exclude already does what `--widen` does for one rule.
+
+- `--inc` with a wildcard does what `--wholename` does. Whether `--wholename` and `--iwholename` stay isn't settled, or whether `--inc` gets a form that ignores case.
 
 ## References
 

@@ -74,6 +74,25 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- Long options can be shortened to 3 or more letters when that's unambiguous. `--inc` and `--exc` always work.
 	- Progress log:
 		- The filter engine and its tests came over from link-doctor.
+	- Note: 2026121311212318 replaces `--include`, `--exclude`, and `--re-include` here with the rules now in design.md.
+
+- Change the filter options to the rules in design.md's `Rule pipeline`
+	- ID: 2026121311212318
+	- Type: Feature
+	- Status: Queued
+	- Priority: High
+	- Opened: 20261213-112123
+	- Opened by: JC
+	- Related IDs: 2026102814515704, 2026102814515705
+	- Requirements:
+		- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` take a wildcard pattern. `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` take a regex.
+		- `--widen` in front of a filter option or a bracket replaces `--re-include`.
+		- `--not` in front of a filter option or a bracket.
+		- `--and` and `--or` between groups. Using both without brackets is an error.
+		- `[` and `]` around filters, and `--begin-gr[ou]p` and `--end-gr[ou]p` for any shell.
+		- `--explain` prints the filters with a bracket pair around every group.
+		- Tests cover every spelling of each option. A generator that knows the filter grammar feeds the parser random lines.
+	- Note: Only design.md has the rules so far. The engine from link-doctor still has include, exclude, and re-include.
 
 - Read nested rules from `--input-config[=]FILE`
 	- ID: 2026102814515705
