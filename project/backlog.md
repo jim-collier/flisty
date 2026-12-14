@@ -95,6 +95,7 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- `-i` or `--ignore-case` makes the patterns after it ignore case, until `-ni` or `--no-ignore-case`.
 		- In a wildcard pattern, `/` and `\` both match a path separator, so `*/folder-name/*` and `*\folder-name\*` both work. A `\` no longer escapes in any wildcard pattern.
 		- Escapes in a wildcard pattern are shcl's, a name between 2 escape marks. design.md has the examples.
+		- The names `STAR`, `QUESTION_MARK`, `LEFT_BRACKET`, `RIGHT_BRACKET`, and `BACKSLASH` are added for a pattern. shcl's backlog item 2026121316065863 adds the same names there.
 		- A rule file takes the include, exclude, and name rules, with nesting as its only grouping. `widen`, `not`, `and`, `or`, and the brackets are for the command line, and are an error in a file.
 		- Tests cover every spelling of each option. A generator that knows the filter grammar feeds the parser random lines.
 	- Note: Only design.md has the rules so far. The engine from link-doctor still has include, exclude, and re-include.

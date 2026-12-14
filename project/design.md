@@ -143,7 +143,7 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 - A pattern is matched against the whole path, as it prints. A regular expression can match any part of it. A wildcard pattern has to match all of it:
 	- Its `*` matches a `/` too, so `*/folder-name/*` picks everything under any folder of that name.
 	- `/` and `\` both match a path separator, so `*\folder-name\*` picks the same paths, on any system.
-	- A `\` never escapes, there or in `--name` and `--iname`. An escape is written as in shcl, with a name between 2 `◉` marks, and the character it names is never a wildcard. `◉U+2A◉` is a real `*`, and `◉U+5C◉` is a real `\`.
+	- A `\` never escapes, there or in `--name` and `--iname`. An escape is written as in shcl, with a name between 2 `◉` marks, and the character it names is never a wildcard. `◉STAR◉` is a real `*`, and `◉BACKSLASH◉` is a real `\`. The other names for a pattern are `◉QUESTION_MARK◉`, `◉LEFT_BRACKET◉`, and `◉RIGHT_BRACKET◉`, and `◉U+2A◉` names any character by its code.
 
 - `-i` or `--ignore-case` makes the patterns after it ignore case, and `-ni` or `--no-ignore-case` turns that off again:
 	- Each one lasts until the other, or to the end of the line. A bracket doesn't change it.
