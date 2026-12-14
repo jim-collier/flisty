@@ -86,18 +86,22 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 	- Related IDs: 2026102814515704, 2026102814515705
 	- Requirements:
 		- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` take a wildcard pattern. `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` take a regex.
-		- `--widen` in front of a filter option or a bracket replaces `--re-include`.
-		- `--not` in front of a filter option or a bracket.
-		- `--and` and `--or` between groups. Using both without brackets is an error.
+		- Filters are read left to right. `--inc` adds, `--exc` removes, and `--name`, `--iname`, and brackets keep only what matches. An `--inc` after an `--exc` does what `--re-include` did.
+		- `--not` in front of `--name`, `--iname`, or a bracket. `--or` in front of those adds, and `--and` in front of an `--inc` keeps only what matches. `-o` and `-a` are the short forms.
+		- A line needs a folder to walk, or a first `--inc` that begins with one. A bare `--inc` after a line that started from everything is an error. `--all` means `--inc '*'`.
 		- `[` and `]` around filters, and `--begin-gr[ou]p` and `--end-gr[ou]p` for any shell.
-		- `--explain` prints the filters with a bracket pair around every group.
+		- `--explain` prints one line per filter, with what it does to the list.
 		- `--wholename` and `--iwholename` are dropped, since `--inc` with a wildcard matches the whole path. `--name` and `--iname` stay.
 		- `-i` or `--ignore-case` makes the patterns after it ignore case, until `-ni` or `--no-ignore-case`.
 		- In a wildcard pattern, `/` and `\` both match a path separator, so `*/folder-name/*` and `*\folder-name\*` both work. A `\` no longer escapes in any wildcard pattern.
 		- Escapes in a wildcard pattern are shcl's, a name between 2 escape marks. design.md has the examples.
 		- The names `STAR`, `QUESTION_MARK`, `LEFT_BRACKET`, `RIGHT_BRACKET`, and `BACKSLASH` are added for a pattern. shcl's backlog item 2026121316065863 adds the same names there.
-		- A rule file takes the include, exclude, and name rules, with nesting as its only grouping. `widen`, `not`, `and`, `or`, and the brackets are for the command line, and are an error in a file.
+		- A rule file takes the include, exclude, and name rules, with nesting as its only grouping. `not`, `and`, `or`, and the brackets are for the command line, and are an error in a file.
 		- Tests cover every spelling of each option. A generator that knows the filter grammar feeds the parser random lines.
+	- Progress log:
+		- 20261214: design.md's `Rule pipeline` was rewritten to the rules settled that day with JC for tuksnap. Groups and `--widen` are gone. The start rule is JC's: a folder as in `find`, or a first `--inc`. Taking the start from the folders at the front of that `--inc`, and `--all` here, were my calls.
+	- Needs more thought:
+		- A second `--inc` that begins with another folder, and a nested include in a rule file, are under `Need to work out ambiguities` in design.md.
 	- Note: Only design.md has the rules so far. The engine from link-doctor still has include, exclude, and re-include.
 
 - Read nested rules from `--input-config[=]FILE`

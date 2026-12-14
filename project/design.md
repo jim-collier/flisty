@@ -65,15 +65,15 @@ flisty answers only that question, and prints a list that other tools can read. 
 
 ### Version 1
 
-- Positional folders to walk, defaulting to the current folder.
+- Positional folders to walk. Without one, the first filter has to be an `--inc` that begins with a folder, and the walk starts there.
 
 - Filter options, against each file's path. [Rule pipeline](#rule-pipeline) has how they combine:
 	- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` wildcard patterns, and `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` regexes.
 	- `--name` and `--iname` globs on the file name, as in `find`.
-	- `--widen` and `--not` in front of a filter, and `--and` and `--or` between groups of them.
+	- `--not`, `--or`, and `--and` in front of a filter, with `-o` and `-a` as short forms. `--all` for `--inc '*'`.
 	- `[` and `]` around filters, or `--begin-gr[ou]p` and `--end-gr[ou]p`.
 	- `-i` or `--ignore-case`, and `-ni` or `--no-ignore-case`, for the patterns after them.
-	- `--explain`, which prints the filters with their grouping.
+	- `--explain`, which prints what each filter does to the list.
 	- `--max-depth`, `--no-cross-device`, and `--follow-links`.
 
 - `--input-config[=]FILE` reads nested include and exclude rules from a rule file.
@@ -135,10 +135,24 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 
 ## Rule pipeline
 
-- A filter option narrows the list it's given. The options are read left to right, and each one works on what the one before it left:
-	- `--inc[lude][-g[lob]][=]PATTERN` keeps the paths that match a wildcard pattern, and `--exc[lude][-g[lob]][=]PATTERN` drops them.
+- The filters are read strictly left to right, and each one works on the list so far. Nothing goes first, the way "and" goes before "or" in find:
+	- `--inc[lude][-g[lob]][=]PATTERN` adds the paths that match a wildcard pattern, and `--exc[lude][-g[lob]][=]PATTERN` removes them.
 	- `--inc[lude]-r[egex][=]PATTERN` and `--exc[lude]-r[egex][=]PATTERN` do the same with a regular expression.
-	- `--name` and `--iname` keep the paths whose file name matches a glob, as in `find`.
+	- `--name`, `--iname`, or a bracket keeps only what matches. `--name` and `--iname` match a glob against the file name, as in `find`.
+	- `--or` before a `--name`, an `--iname`, or a bracket makes it add what matches instead. Before an `--inc` it's allowed, and means the same as the `--inc` alone.
+	- `--and` before an `--inc` makes it keep only what matches. `--inc '*/photos/*' --and --inc '*.jpg'` picks the `.jpg` files under a `photos` folder.
+	- `--or` and `--and` anywhere else are errors. `--or --exc B` would add everything that doesn't match `B`, which `--or [ --inc '*' --exc B ]` says plainly.
+	- `--not` goes before a `--name`, an `--iname`, or a bracket, and flips what it matches. Before `--inc` or `--exc` it's an error, which names the other option.
+	- With `--or`, the order is `--or --not`. `--not --or` is an error.
+	- `-o` and `-a` are short for `--or` and `--and`, as in find.
+
+- flisty never starts from the whole file system, so a line has to say where it starts:
+	- It needs one or more folders to walk, as `find` does, or a first filter that's an `--inc` whose pattern begins with a folder. `--inc '/home/*/photos/*'` starts the walk at `/home`. Without either it's an error.
+	- The list starts empty, and the first filter is an `--inc`, or a bracket that starts with one. When folders were given and the first filter is anything else, flisty starts as if `--inc '*'` came before it, which is every path under those folders.
+	- On a line that started that way, a later `--inc` has to say which it means. `--or --inc` adds, and `--and --inc` keeps only what matches. A bare one is an error, since `--exc '*/thumbs/*' --inc '*.jpg'` would list nearly everything.
+	- `--all` means the same as `--inc '*'`, and doesn't need quotes.
+
+- `flisty ~/pics --inc '*.jpg' --exc '*/thumbs/*' --inc '*.png'` takes the `.jpg` files and removes the ones under a `thumbs` folder. It then adds every `.png` file, under `thumbs` too.
 
 - A pattern is matched against the whole path, as it prints. A regular expression can match any part of it. A wildcard pattern has to match all of it:
 	- Its `*` matches a `/` too, so `*/folder-name/*` picks everything under any folder of that name.
@@ -151,35 +165,24 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 	- They work on `--inc`, `--exc`, their regex forms, and `--name`. `--iname` always ignores case.
 	- They're for the command line. A case setting in a rule file comes with version 2.
 
-- A run of filter options without an `--and` or `--or` between them is a group. Each group starts from every path the walk finds.
-
-- `--and` and `--or` go between 2 groups. `--and` keeps the paths that both picked, and `--or` keeps the ones that either picked.
-
 - `[` and `]` go around filters, and work the way parentheses do in math:
 	- Each one is its own argument, with a space on both sides.
-	- What's inside starts from every path the walk finds, and then counts as one filter option. `--inc A [ --inc B --or --inc C ]` keeps the paths that match `A`, and also match `B` or `C`.
+	- What's inside is read as a line of its own, starting empty. `--inc A [ --inc B --inc C ]` keeps the paths that match `A`, and also match `B` or `C`.
 	- They can be nested.
 	- `--begin-gr[ou]p` and `--end-gr[ou]p` mean the same as `[` and `]`, and work in any shell. `[` and `]` are for the shells that pass them on as typed. Nushell and xonsh don't.
 
-- `--not` goes before a filter option or a `[`, and negates only that.
-
-- Using both `--and` and `--or` is an error, unless brackets say which goes first. `A --or B --and C` has to be written as `[ A --or B ] --and C` or as `A --or [ B --and C ]`.
-
-- 2 `--inc` options next to each other both have to match.
-
-- `--widen` goes before a filter option or a `[`, and makes it widen the list instead. It puts back every path that the filter matches, whichever option in the group dropped it. The options after it still narrow what it put back:
-	- `--exc '*.bak' --widen --inc '*/my-backups/*'` drops the `.bak` files, then puts back the ones under a `my-backups` folder.
-	- `--exc '*/.cache/*' --widen [ --inc '*/.cache/*' --name '*.db' ]` drops what's under a `.cache` folder, then puts back the `.db` files there.
-	- `--widen` and `--or` differ only in what the options after them work on. `--inc '*.jpg' --widen --inc '*.png' --exc '*/thumbs/*'` keeps the `.jpg` and the `.png` files that aren't under a `thumbs` folder. With `--or` there, `--exc` is in the second group, so it keeps every `.jpg` file, plus the `.png` files that aren't under `thumbs`.
-	- A `--widen` goes before a `--not`. One that's first in its group is an error, since nothing has been dropped yet.
-
-- `--explain` prints the filters with a bracket pair around every group, and doesn't do anything else:
+- `--explain` prints each filter on its own line, after what it does to the list, and doesn't do anything else. A bracket's filters are indented under it:
 
 	~~~text
-	flisty --inc '*.jpg' --exc '*/thumbs/*' --or --inc-regex '\.(png|gif)$' --explain
+	flisty ~/pics --inc '*.jpg' --exc '*/thumbs/*' \
+	    --or [ --inc-regex '\.(png|gif)$' --iname 'cover.*' ] --explain
 
-	[ --inc '*.jpg' --exc '*/thumbs/*' ]
-	--or [ --inc-regex '\.(png|gif)$' ]
+	add     --inc '*.jpg'
+	remove  --exc '*/thumbs/*'
+	add     [
+	    add     --inc-regex '\.(png|gif)$'
+	    keep    --iname 'cover.*'
+	]
 	~~~
 
 - Each path is checked against the rules as the walk finds it, so none of this holds a list in memory.
@@ -209,7 +212,7 @@ no-links
 
 - The value is the rest of the line after the colon, with the spaces around it trimmed. Nothing in it is quoted or escaped, so a regex is written as it is.
 
-- The rules in a file are one group, read top to bottom, and nesting is the only grouping. `widen`, `not`, `and`, `or`, and the brackets are for the command line only, and are an error in a file.
+- The rules in a file are read top to bottom, as the options are read left to right, and nesting is the only grouping. `not`, `and`, `or`, and the brackets are for the command line only, and are an error in a file.
 
 - A line whose first character after the indent is `#` is a comment. There are no comments at the end of a line, since `#` can be part of a regex.
 
@@ -247,11 +250,15 @@ include: a
 
 - A hand-written option parser was chosen over go-arg, go-flags, cobra, and docopt. link-doctor's parser already handles prefix abbreviations and repeated options in order, which the libraries don't do well.
 
-- `--widen` in front of a filter replaced link-doctor's `--re-include`. It works on any filter option or bracket, where `--re-include` took only a regex.
+- Filters are read in order, with `--inc` adding and `--exc` removing, as ripgrep's `-g` and `.gitignore` do. An `--inc` after an `--exc` puts paths back, which is what link-doctor's `--re-include` was for. That replaced groups and `--widen` on 2026-12-14. Those made `--inc A --inc B` pick only what matched both, which few would expect.
 
 - `[` and `]` group the filters, rather than parentheses. A `(` has to be escaped or quoted in almost every shell. A lone `[` gets through bash, zsh, fish, sh, csh, tcsh, cmd, and PowerShell as typed. `{` doesn't, in zsh, fish, or PowerShell. Nushell and xonsh read `[` as the start of a list, so `--begin-group` and `--end-group` are there for any shell.
 
-- Using both `--and` and `--or` without brackets is an error, rather than `and` going first. Not everyone remembers which one goes first.
+- Filters are read strictly left to right, rather than `and` going first. find puts `-a` before `-o`, so `find . -name a -o -name b -print` prints only `b`. Every option here has its own way of joining the list, so an order to remember would list the wrong files.
+
+- A line never starts from the whole file system. A walk from `/` can read a lot of disk for nothing, so the start is a folder, or a first `--inc` that begins with one. With a folder given, a line whose first filter isn't an `--inc` starts from everything under it.
+
+- An `--inc` after a line that started from everything has to say `--or` or `--and`. ripgrep never starts from everything once a line has an include, so `-g '!*/thumbs/*' -g '*.jpg'` picks only `.jpg` files. Read in order, the same line here would pick nearly everything.
 
 - `--wholename` and `--iwholename` were dropped. `--inc` with a wildcard matches the whole path, which is what they did.
 
@@ -276,6 +283,10 @@ include: a
 ## Need to work out ambiguities
 
 - Should Windows paths print with forward slashes? Version 2's notes want them in rules.
+
+- Without a folder, the walk starts from the first `--inc`. Whether a later `--inc` that begins with another folder starts a second walk isn't settled.
+
+- Under an include in a rule file, a nested include narrows. On the command line, a second `--inc` now adds. Whether the file should say that another way isn't settled.
 
 ## References
 
