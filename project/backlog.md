@@ -87,8 +87,8 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 	- Requirements:
 		- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` take a wildcard pattern. `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` take a regex.
 		- Filters are read left to right. `--inc` adds, `--exc` removes, and `--name`, `--iname`, and brackets keep only what matches. An `--inc` after an `--exc` does what `--re-include` did.
-		- `--not` in front of `--name`, `--iname`, or a bracket. `--or` in front of those adds, and `--and` in front of an `--inc` keeps only what matches. `-o` and `-a` are the short forms.
-		- A line needs a folder to walk, or a first `--inc` that begins with one. A bare `--inc` after a line that started from everything is an error. `--all` means `--inc '*'`.
+		- `--not` in front of `--name`, `--iname`, or a bracket. `--or` in front of those adds, and `--and` in front of an `--inc` keeps only what matches.
+		- A line needs a folder to walk, or a first `--inc` that begins with one. A bare `--inc` after a line that started from everything is an error.
 		- `[` and `]` around filters, and `--begin-gr[ou]p` and `--end-gr[ou]p` for any shell.
 		- `--explain` prints one line per filter, with what it does to the list.
 		- `--wholename` and `--iwholename` are dropped, since `--inc` with a wildcard matches the whole path. `--name` and `--iname` stay.
@@ -100,8 +100,9 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- Tests cover every spelling of each option. A generator that knows the filter grammar feeds the parser random lines.
 	- Progress log:
 		- 20261214: design.md's `Rule pipeline` was rewritten to the rules settled that day with JC for tuksnap. Groups and `--widen` are gone. The start rule is JC's: a folder as in `find`, or a first `--inc`. Taking the start from the folders at the front of that `--inc`, and `--all` here, were my calls.
+		- 20261214: JC OK'd dropping the current folder as the default. In a rule file, includes at the same level add and a nested one narrows, per JC. `-o`, `-a`, and `--all` came back out, since JC wants to think about them.
 	- Needs more thought:
-		- A second `--inc` that begins with another folder, and a nested include in a rule file, are under `Need to work out ambiguities` in design.md.
+		- A second `--inc` that begins with another folder, and whether flisty gets `-o`, `-a`, and `--all`, are under `Need to work out ambiguities` in design.md.
 	- Note: Only design.md has the rules so far. The engine from link-doctor still has include, exclude, and re-include.
 
 - Read nested rules from `--input-config[=]FILE`

@@ -70,7 +70,7 @@ flisty answers only that question, and prints a list that other tools can read. 
 - Filter options, against each file's path. [Rule pipeline](#rule-pipeline) has how they combine:
 	- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` wildcard patterns, and `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` regexes.
 	- `--name` and `--iname` globs on the file name, as in `find`.
-	- `--not`, `--or`, and `--and` in front of a filter, with `-o` and `-a` as short forms. `--all` for `--inc '*'`.
+	- `--not`, `--or`, and `--and` in front of a filter.
 	- `[` and `]` around filters, or `--begin-gr[ou]p` and `--end-gr[ou]p`.
 	- `-i` or `--ignore-case`, and `-ni` or `--no-ignore-case`, for the patterns after them.
 	- `--explain`, which prints what each filter does to the list.
@@ -144,13 +144,11 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 	- `--or` and `--and` anywhere else are errors. `--or --exc B` would add everything that doesn't match `B`, which `--or [ --inc '*' --exc B ]` says plainly.
 	- `--not` goes before a `--name`, an `--iname`, or a bracket, and flips what it matches. Before `--inc` or `--exc` it's an error, which names the other option.
 	- With `--or`, the order is `--or --not`. `--not --or` is an error.
-	- `-o` and `-a` are short for `--or` and `--and`, as in find.
 
 - flisty never starts from the whole file system, so a line has to say where it starts:
 	- It needs one or more folders to walk, as `find` does, or a first filter that's an `--inc` whose pattern begins with a folder. `--inc '/home/*/photos/*'` starts the walk at `/home`. Without either it's an error.
 	- The list starts empty, and the first filter is an `--inc`, or a bracket that starts with one. When folders were given and the first filter is anything else, flisty starts as if `--inc '*'` came before it, which is every path under those folders.
 	- On a line that started that way, a later `--inc` has to say which it means. `--or --inc` adds, and `--and --inc` keeps only what matches. A bare one is an error, since `--exc '*/thumbs/*' --inc '*.jpg'` would list nearly everything.
-	- `--all` means the same as `--inc '*'`, and doesn't need quotes.
 
 - `flisty ~/pics --inc '*.jpg' --exc '*/thumbs/*' --inc '*.png'` takes the `.jpg` files and removes the ones under a `thumbs` folder. It then adds every `.png` file, under `thumbs` too.
 
@@ -194,6 +192,8 @@ A nested list applies only to the paths its parent rule matched. It starts from 
 - Under an include, the nested rules narrow or subtract from what that include matched.
 
 - Under an exclude, a nested include brings back part of what was excluded.
+
+- Includes at the same level add, as on the command line. A nested include narrows what its parent matched.
 
 Paths the parent didn't match never see the nested rules.
 
@@ -286,7 +286,7 @@ include: a
 
 - Without a folder, the walk starts from the first `--inc`. Whether a later `--inc` that begins with another folder starts a second walk isn't settled.
 
-- Under an include in a rule file, a nested include narrows. On the command line, a second `--inc` now adds. Whether the file should say that another way isn't settled.
+- Whether flisty gets `-o` and `-a` for `--or` and `--and`, and `--all` for `--inc '*'`, as tuksnap has. `-o` is an output file in many tools, and flisty has `--output-file`.
 
 ## References
 
