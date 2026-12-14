@@ -72,7 +72,7 @@ flisty answers only that question, and prints a list that other tools can read. 
 	- `--name` and `--iname` globs on the file name, as in `find`.
 	- `--widen` and `--not` in front of a filter, and `--and` and `--or` between groups of them.
 	- `[` and `]` around filters, or `--begin-gr[ou]p` and `--end-gr[ou]p`.
-	- `-i` or `--ignore-case`, and `--no-ignore-case`, for the patterns after them.
+	- `-i` or `--ignore-case`, and `-ni` or `--no-ignore-case`, for the patterns after them.
 	- `--explain`, which prints the filters with their grouping.
 	- `--max-depth`, `--no-cross-device`, and `--follow-links`.
 
@@ -143,11 +143,11 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 - A pattern is matched against the whole path, as it prints. A regular expression can match any part of it. A wildcard pattern has to match all of it:
 	- Its `*` matches a `/` too, so `*/folder-name/*` picks everything under any folder of that name.
 	- `/` and `\` both match a path separator, so `*\folder-name\*` picks the same paths, on any system.
-	- A `\` doesn't escape anything there. `[*]` matches a real `*`.
+	- A `\` never escapes, there or in `--name` and `--iname`. An escape is written as in shcl, with a name between 2 `◉` marks, and the character it names is never a wildcard. `◉U+2A◉` is a real `*`, and `◉U+5C◉` is a real `\`.
 
-- `-i` or `--ignore-case` makes the patterns after it ignore case, and `--no-ignore-case` turns that off again:
+- `-i` or `--ignore-case` makes the patterns after it ignore case, and `-ni` or `--no-ignore-case` turns that off again:
 	- Each one lasts until the other, or to the end of the line. A bracket doesn't change it.
-	- `--inc '*/photos/*' -i --inc '*.jpg' --no-ignore-case --exc '*/Thumbs/*'` ignores case only for `*.jpg`.
+	- `--inc '*/photos/*' -i --inc '*.jpg' -ni --exc '*/Thumbs/*'` ignores case only for `*.jpg`.
 	- They work on `--inc`, `--exc`, their regex forms, and `--name`. `--iname` always ignores case.
 	- They're for the command line. A case setting in a rule file comes with version 2.
 
@@ -257,9 +257,9 @@ include: a
 
 - A rule file groups by nesting only, and the operators are for the command line. A nested include under an exclude already puts paths back, so a file doesn't need a second way to say it.
 
-- The case flags have GNU grep's names, `-i`, `--ignore-case`, and `--no-ignore-case`. They replaced `--iwholename`, and one pair covers every kind of pattern.
+- The case flags have GNU grep's names, `-i`, `--ignore-case`, and `--no-ignore-case`. `-ni` is flisty's own short form. They replaced `--iwholename`, and one pair covers every kind of pattern.
 
-- A `\` in a wildcard pattern is a path separator, rather than an escape as in `find`. A Windows path can then be pasted into a rule as it is, and a character class does the escaping.
+- A `\` in a wildcard pattern is a path separator, rather than an escape as in `find`. A Windows path can then be pasted into a rule as it is. Escapes are shcl's, a name between 2 marks, so every character on the keyboard stays plain text.
 
 - Rules come from one place only. Mixing options and a rule file would need a rule for which goes first, and either answer surprises someone.
 
