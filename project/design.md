@@ -65,12 +65,12 @@ flisty answers only that question, and prints a list that other tools can read. 
 
 ### Version 1
 
-- Positional folders to walk. Without one, the first filter has to be an `--inc` that begins with a folder, and the walk starts there.
+- One or more positional folders to walk, as in `find`. Without one it's an error.
 
 - Filter options, against each file's path. [Rule pipeline](#rule-pipeline) has how they combine:
 	- `--inc[lude][-g[lob]]` and `--exc[lude][-g[lob]]` wildcard patterns, and `--inc[lude]-r[egex]` and `--exc[lude]-r[egex]` regexes.
 	- `--name` and `--iname` globs on the file name, as in `find`.
-	- `--not`, `--or`, and `--and` in front of a filter.
+	- `--not`, `--or`, and `--and` in front of a filter, with `-o` and `-a` as short forms.
 	- `[` and `]` around filters, or `--begin-gr[ou]p` and `--end-gr[ou]p`.
 	- `-i` or `--ignore-case`, and `-ni` or `--no-ignore-case`, for the patterns after them.
 	- `--explain`, which prints what each filter does to the list.
@@ -144,10 +144,10 @@ From x9incexc's `notes.txt`. All of this needs more detail before it's built.
 	- `--or` and `--and` anywhere else are errors. `--or --exc B` would add everything that doesn't match `B`, which `--or [ --inc '*' --exc B ]` says plainly.
 	- `--not` goes before a `--name`, an `--iname`, or a bracket, and flips what it matches. Before `--inc` or `--exc` it's an error, which names the other option.
 	- With `--or`, the order is `--or --not`. `--not --or` is an error.
+	- `-o` and `-a` are short for `--or` and `--and`, as in find. `flisty -o list.txt` is an error, which names `--output-file`.
 
-- flisty never starts from the whole file system, so a line has to say where it starts:
-	- It needs one or more folders to walk, as `find` does, or a first filter that's an `--inc` whose pattern begins with a folder. `--inc '/home/*/photos/*'` starts the walk at `/home`. Without either it's an error.
-	- The list starts empty, and the first filter is an `--inc`, or a bracket that starts with one. When folders were given and the first filter is anything else, flisty starts as if `--inc '*'` came before it, which is every path under those folders.
+- flisty never starts from the whole file system. It needs one or more folders to walk, as `find` does, and without one it's an error:
+	- The list starts empty, and the first filter is an `--inc`, or a bracket that starts with one. When the first filter is anything else, flisty starts as if `--inc '*'` came before it, which is every path under those folders.
 	- On a line that started that way, a later `--inc` has to say which it means. `--or --inc` adds, and `--and --inc` keeps only what matches. A bare one is an error, since `--exc '*/thumbs/*' --inc '*.jpg'` would list nearly everything.
 
 - `flisty ~/pics --inc '*.jpg' --exc '*/thumbs/*' --inc '*.png'` takes the `.jpg` files and removes the ones under a `thumbs` folder. It then adds every `.png` file, under `thumbs` too.
@@ -256,7 +256,11 @@ include: a
 
 - Filters are read strictly left to right, rather than `and` going first. find puts `-a` before `-o`, so `find . -name a -o -name b -print` prints only `b`. Every option here has its own way of joining the list, so an order to remember would list the wrong files.
 
-- A line never starts from the whole file system. A walk from `/` can read a lot of disk for nothing, so the start is a folder, or a first `--inc` that begins with one. With a folder given, a line whose first filter isn't an `--inc` starts from everything under it.
+- A line never starts from the whole file system. A walk from `/` can read a lot of disk for nothing, so a folder to walk is always required, as in `find`. A line whose first filter isn't an `--inc` then starts from everything under it. Taking the start from a first `--inc` was dropped, since the folder would have to be worked out from the pattern.
+
+- `--all` wasn't taken from tuksnap, where it's another way to write `--inc '*'`. flisty only lists, and with a folder required its line already starts from everything.
+
+- `-o` and `-a` are find's own short forms, so they're in, though `-o` is an output file in many tools.
 
 - An `--inc` after a line that started from everything has to say `--or` or `--and`. ripgrep never starts from everything once a line has an include, so `-g '!*/thumbs/*' -g '*.jpg'` picks only `.jpg` files. Read in order, the same line here would pick nearly everything.
 
@@ -283,10 +287,6 @@ include: a
 ## Need to work out ambiguities
 
 - Should Windows paths print with forward slashes? Version 2's notes want them in rules.
-
-- Without a folder, the walk starts from the first `--inc`. Whether a later `--inc` that begins with another folder starts a second walk isn't settled.
-
-- Whether flisty gets `-o` and `-a` for `--or` and `--and`, and `--all` for `--inc '*'`, as tuksnap has. `-o` is an output file in many tools, and flisty has `--output-file`.
 
 ## References
 
