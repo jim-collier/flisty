@@ -49,6 +49,8 @@
 ##	   -h, --help          show this help
 ##	- If neither -q/-y nor -m is given, the run prompts once for a commit message
 ##	  (blank = git editor; Ctrl+C aborts the whole run), then finishes unattended.
+##	- CICD_MEM_CAP caps the run's memory, with no swap: a size such as 24g, or none.
+##	  The default is a third of RAM, from 4g to 32g.
 
 ##	History: At bottom of script.
 
@@ -72,6 +74,14 @@ export GOFLAGS="${GOFLAGS:+${GOFLAGS} }-buildvcs=false"
 source "${here}/utility/include/gfs-rotate.bash"
 source "${here}/utility/include/go-test-lines.bash"
 source "${here}/utility/include/safe-rm.bash"
+## A memory cap with no swap, CICD_MEM_CAP or a third of the RAM from 4g to
+## 32g, checked before anything starts (include/mem-cap.bash). The whole run
+## goes again under a user scope at the cap, once, first in line for the OOM
+## killer. A step killed at the cap exits 137. Nothing here is known to come
+## near 24 GB, so no step takes the higher 48g.
+source "${here}/utility/include/mem-cap.bash"
+fMemCap || exit 2
+fMemScope "${here}/${BASH_SOURCE[0]##*/}" "$@"
 fLowPriority
 cd "${root}"
 stamp="$(date +%Y%m%d-%H%M%S)"
@@ -345,7 +355,11 @@ fListTests(){
 	fEcho_Clean "${title}: $(grep -c . <<< "${lines}" || true) test(s)"
 	[[ -z "${lines}" ]] || sed 's/^/  /' <<< "${lines}"
 }
-fCpuPlan(){ fEcho_Clean "Cores ...............: ${BUILD_JOBS} of ${cpuCores}, ${HEAVY_JOBS} for the hard steps (load ${cpuLoad:-unknown}), at low priority" ;}
+fCpuPlan(){ fEcho_Clean "Cores ...............: ${BUILD_JOBS} of ${cpuCores}, ${HEAVY_JOBS} for the hard steps (load ${cpuLoad:-unknown}), at low priority"
+	if [[ "${CICD_MEM_SCOPED:-none}" != none ]]; then fEcho_Clean "Memory cap ..........: ${CICD_MEM_SCOPED^^}, no swap (CICD_MEM_CAP; a step over it exits 137)"
+	elif [[ "${memCap}" == none ]]; then fEcho_Clean "Memory cap ..........: none (CICD_MEM_CAP=none)"
+	else fEcho_Clean "Memory cap ..........: none (no systemd user scope here)"; fi
+}
 
 #•••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 ## --backlog-run-quick: no sync, prompt, log, dogfood or publish.
@@ -566,3 +580,4 @@ fEcho_Clean
 
 ##	History:
 ##		- 2026-10-28 JC: Created, trimmed from gitsby's. No container, leak checks or other hosts yet.
+##		- 2026-11-09 JC: Memory cap with no swap, the whole run in a systemd user scope (CICD_MEM_CAP).
